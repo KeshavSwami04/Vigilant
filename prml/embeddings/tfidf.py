@@ -25,15 +25,27 @@ class TfidfEmbedder(BaseEmbedder):
         self.frozen = False
         return self
 
+    def partial_fit(self, text: str) -> "TfidfEmbedder":
+        """Update document-frequency statistics for *text* unless frozen."""
+        if self.frozen:
+            return self
+        tokens = self._tokenize(text)
+        if not tokens:
+            return self
+        self.doc_count += 1
+        for tok in set(tokens):
+            self.df[tok] = self.df.get(tok, 0) + 1
+        return self
+
+    def update(self, text: str) -> "TfidfEmbedder":
+        """Alias for :meth:`partial_fit`."""
+        return self.partial_fit(text)
+
     def transform(self, text: str) -> dict[str, float]:
+        """Compute TF-IDF features using current IDF state without mutating it."""
         tokens = self._tokenize(text)
         if not tokens:
             return {}
-
-        if not self.frozen:
-            self.doc_count += 1
-            for tok in set(tokens):
-                self.df[tok] = self.df.get(tok, 0) + 1
 
         tf: dict[str, float] = {}
         for tok in tokens:

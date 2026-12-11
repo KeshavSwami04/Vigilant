@@ -134,6 +134,23 @@ def _consume_topic(
     return count
 
 
+def _prequential_step(embedder, ensemble: MultiLabelEnsemble, tracker: MetricsTracker, text: str, y: dict[str, int]):
+    """Execute one strict prequential (test-then-train) step:
+
+    1. Transform text using embedder state available *before* this document.
+    2. Predict with the current ensemble.
+    3. Update evaluation metrics against true labels.
+    4. Update stateful embedder statistics (e.g., TF-IDF DF) after prediction.
+    5. Train the ensemble on the exact feature vector from step 1.
+    """
+    x = embedder.transform(text)
+    y_pred = ensemble.predict_one(x)
+    tracker.update(y, y_pred)
+    if hasattr(embedder, "partial_fit"):
+        embedder.partial_fit(text)
+    ensemble.learn_one(x, y)
+
+
 def _save_embedder(embedder, embedding_name: str):
     """Persist stateful embedders (e.g. TfidfEmbedder) in frozen inference mode."""
     if hasattr(embedder, "freeze"):
@@ -165,11 +182,7 @@ def run_pipeline(
 
         text = row.get("comment_text", "")
         y = {l: int(row.get(l, 0)) for l in LABELS}
-        x = embedder.transform(text)
-
-        y_pred = ensemble.predict_one(x)
-        tracker.update(y, y_pred)
-        ensemble.learn_one(x, y)
+        _prequential_step(embedder, ensemble, tracker, text, y)
 
         train_count += 1
         if train_count % 1000 == 0:
@@ -234,10 +247,7 @@ def run_all_pipelines(
         y = {l: int(row.get(l, 0)) for l in LABELS}
 
         for name, p in pipelines.items():
-            x = p["embedder"].transform(text)
-            y_pred = p["ensemble"].predict_one(x)
-            p["tracker"].update(y, y_pred)
-            p["ensemble"].learn_one(x, y)
+            _prequential_step(p["embedder"], p["ensemble"], p["tracker"], text, y)
 
         _all_count += 1
         if _all_count % 1000 == 0:
