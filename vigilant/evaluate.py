@@ -44,7 +44,7 @@ OUTPUT_DIR = REPO_ROOT / "outputs"
 
 
 def _average_precision(y_true: np.ndarray, y_score: np.ndarray) -> float | None:
-    """Compute step-function Average Precision (PR-AUC) without sklearn."""
+    """Compute step-function Average Precision (AP) without sklearn."""
     positives = int(y_true.sum())
     if positives == 0:
         return None
@@ -71,7 +71,7 @@ def compute_multilabel_metrics(
     f1s_all: list[float] = []
     f1s_supported: list[float] = []
     unsupported_labels: list[str] = []
-    pr_aucs: list[float] = []
+    pr_aucs: list[float] = []  # Average Precision (AP) per supported label
 
     total_tp = total_fp = total_fn = total_tn = 0
     for idx, label in enumerate(LABELS):
@@ -108,7 +108,7 @@ def compute_multilabel_metrics(
             "precision": round(prec, 4),
             "recall": round(rec, 4),
             "f1": round(f1, 4),
-            "pr_auc": round(ap, 4) if ap is not None else None,
+            "ap": round(ap, 4) if ap is not None else None,
             "confusion_matrix": {"tn": tn, "fp": fp, "fn": fn, "tp": tp},
         }
 
@@ -133,7 +133,7 @@ def compute_multilabel_metrics(
         "macro_f1_supported": round(float(np.mean(f1s_supported)), 4) if f1s_supported else 0.0,
         "unsupported_labels": unsupported_labels,
         "micro_f1": round(micro_f1, 4),
-        "macro_pr_auc": round(float(np.mean(pr_aucs)), 4) if pr_aucs else None,
+        "macro_ap": round(float(np.mean(pr_aucs)), 4) if pr_aucs else None,
         "per_label": per_label,
     }
 
@@ -359,14 +359,14 @@ def _plot_model_comparison(results: dict[str, dict], out_dir: Path) -> None:
     names = list(results.keys())
     macro_f1s = [results[n]["test_metrics"]["macro_f1"] for n in names]
     micro_f1s = [results[n]["test_metrics"]["micro_f1"] for n in names]
-    pr_aucs = [results[n]["test_metrics"]["macro_pr_auc"] or 0.0 for n in names]
+    pr_aucs = [results[n]["test_metrics"]["macro_ap"] or 0.0 for n in names]
 
     x = np.arange(len(names))
     w = 0.25
     fig, ax = plt.subplots(figsize=(11, 5))
     ax.bar(x - w, macro_f1s, w, label="Macro-F1", color="coral")
     ax.bar(x, micro_f1s, w, label="Micro-F1", color="steelblue")
-    ax.bar(x + w, pr_aucs, w, label="Macro PR-AUC", color="seagreen")
+    ax.bar(x + w, pr_aucs, w, label="Macro AP", color="seagreen")
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=18, ha="right")
     ax.set_ylim(0, 1)
@@ -383,14 +383,14 @@ def _plot_learner_diagnosis(diagnosis: dict[str, dict], out_dir: Path) -> None:
     names = list(diagnosis.keys())
     macro_f1s = [diagnosis[n]["macro_f1"] for n in names]
     micro_f1s = [diagnosis[n]["micro_f1"] for n in names]
-    pr_aucs = [diagnosis[n]["macro_pr_auc"] or 0.0 for n in names]
+    pr_aucs = [diagnosis[n]["macro_ap"] or 0.0 for n in names]
 
     x = np.arange(len(names))
     w = 0.25
     fig, ax = plt.subplots(figsize=(9, 4.8))
     ax.bar(x - w, macro_f1s, w, label="Macro-F1", color="coral")
     ax.bar(x, micro_f1s, w, label="Micro-F1", color="steelblue")
-    ax.bar(x + w, pr_aucs, w, label="Macro PR-AUC", color="seagreen")
+    ax.bar(x + w, pr_aucs, w, label="Macro AP", color="seagreen")
     ax.set_xticks(x)
     ax.set_xticklabels(names)
     ax.set_ylim(0, 1)
@@ -472,21 +472,21 @@ def _write_markdown_report(report: dict, out_path: Path) -> None:
         "",
         "## Test-Set Comparison (Full Held-Out Test Set, Threshold = 0.5)",
         "",
-        "| Model | Macro-F1 (all 6) | Macro-F1 (supported) | Micro-F1 | Macro PR-AUC | Micro-Label Acc | Train Time (s) |",
+        "| Model | Macro-F1 (all 6) | Macro-F1 (supported) | Micro-F1 | Macro AP | Micro-Label Acc | Train Time (s) |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, res in report["models"].items():
         m = res["test_metrics"]
         lines.append(
             f"| {name} | {m['macro_f1']:.4f} | {m['macro_f1_supported']:.4f} | {m['micro_f1']:.4f} | "
-            f"{m['macro_pr_auc']:.4f} | {m['accuracy_micro_label']:.4f} | {res['train_seconds']:.2f} |"
+            f"{m['macro_ap']:.4f} | {m['accuracy_micro_label']:.4f} | {res['train_seconds']:.2f} |"
         )
     lines.extend(["", "## Individual Base-Learner Diagnosis (Hashing Ensemble, Full Test Set, th=0.5)", ""])
-    lines.append("| Learner | Macro-F1 | Micro-F1 | Macro PR-AUC | Toxic F1 | Toxic Recall |")
+    lines.append("| Learner | Macro-F1 | Micro-F1 | Macro AP | Toxic F1 | Toxic Recall |")
     lines.append("|---|---:|---:|---:|---:|---:|")
     for lname, lm in report["learner_diagnosis_hashing"].items():
         lines.append(
-            f"| {lname} | {lm['macro_f1']:.4f} | {lm['micro_f1']:.4f} | {lm['macro_pr_auc']:.4f} | "
+            f"| {lname} | {lm['macro_f1']:.4f} | {lm['micro_f1']:.4f} | {lm['macro_ap']:.4f} | "
             f"{lm['per_label']['toxic']['f1']:.4f} | {lm['per_label']['toxic']['recall']:.4f} |"
         )
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
