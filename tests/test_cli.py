@@ -5,9 +5,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-PRML_DIR = Path(__file__).resolve().parent.parent / "prml"
-if str(PRML_DIR) not in sys.path:
-    sys.path.insert(0, str(PRML_DIR))
+VIGILANT_DIR = Path(__file__).resolve().parent.parent / "vigilant"
+if str(VIGILANT_DIR) not in sys.path:
+    sys.path.insert(0, str(VIGILANT_DIR))
 
 import test_ensemble  # noqa: F401 (ensures river stub if river is not installed)
 import cli  # noqa: E402

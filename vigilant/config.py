@@ -10,7 +10,7 @@ def _find_config_ini() -> Path:
 
     Search order:
     1. ``KAFKA_CONFIG_PATH`` environment variable (absolute path).
-    2. Same directory as this module (``fastapi_backend/app/kafka/config.ini``).
+    2. Same directory as this module (``vigilant/config.ini``).
     3. Walk up from this file to the project root looking for ``kafka/config.ini``.
     """
     env_path = os.getenv("KAFKA_CONFIG_PATH")

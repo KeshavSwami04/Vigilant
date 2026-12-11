@@ -5,9 +5,9 @@ import types
 import unittest
 from pathlib import Path
 
-PRML_DIR = Path(__file__).resolve().parent.parent / "prml"
-if str(PRML_DIR) not in sys.path:
-    sys.path.insert(0, str(PRML_DIR))
+VIGILANT_DIR = Path(__file__).resolve().parent.parent / "vigilant"
+if str(VIGILANT_DIR) not in sys.path:
+    sys.path.insert(0, str(VIGILANT_DIR))
 
 
 class _StubModel:

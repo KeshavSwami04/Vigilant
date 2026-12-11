@@ -7,10 +7,12 @@ __pycache__/
 .venv/
 
 # Configuration
-prml/config.ini
+vigilant/config.ini
 
 # Large files, datasets, and generated artifacts
-prml/dataset/
+vigilant/dataset/
+train.csv/
+train.csv.zip
 saved_models/
-prml/saved_models/
+vigilant/saved_models/
 outputs/

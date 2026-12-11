@@ -9,9 +9,30 @@ from config import get_producer_config
 
 logger = logging.getLogger(__name__)
 
+import os
+
 BASE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASE_DIR.parent
 DATASET_DIR = BASE_DIR / "dataset"
-TRAIN_CSV = DATASET_DIR / "train.csv"
+
+
+def resolve_train_csv() -> Path:
+    """Resolve the training CSV path without moving or copying dataset files."""
+    env_path = os.getenv("VIGILANT_TRAIN_CSV")
+    if env_path:
+        return Path(env_path)
+    candidates = [
+        REPO_ROOT / "train.csv" / "train.csv",
+        REPO_ROOT / "train.csv",
+        DATASET_DIR / "train.csv",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[0]
+
+
+TRAIN_CSV = resolve_train_csv()
 
 TRAIN_TOPIC = "hate_detection_train"
 
