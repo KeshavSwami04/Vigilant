@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+
+# Configuration
+prml/config.ini
+
+# Large files, datasets, and generated artifacts
+prml/dataset/
+saved_models/
+prml/saved_models/
+outputs/
