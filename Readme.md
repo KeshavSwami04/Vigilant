@@ -29,11 +29,20 @@ prml/
 
 ## Setup
 
+Run all setup commands from the repository root (`Vigilant/`).
+
 ### 1. Create and activate a virtual environment
 
+Unix / macOS (bash/zsh):
 ```bash
 uv venv .venv
 source .venv/bin/activate
+```
+
+Windows (PowerShell):
+```powershell
+uv venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
 ### 2. Install dependencies
@@ -48,8 +57,14 @@ uv pip install -r prml/requirements.txt
 
 Copy the sample config and fill in your Kafka broker details:
 
+Unix / macOS:
 ```bash
 cp prml/sample_config.ini prml/config.ini
+```
+
+Windows (PowerShell):
+```powershell
+Copy-Item prml\sample_config.ini prml\config.ini
 ```
 
 Edit `prml/config.ini`:
@@ -69,8 +84,32 @@ group.id=hate_detection_group
 Alternatively, set the `KAFKA_CONFIG_PATH` environment variable to point to a config file at any path:
 
 ```bash
+# Unix / macOS
 export KAFKA_CONFIG_PATH=/path/to/config.ini
 ```
+
+```powershell
+# Windows (PowerShell)
+$env:KAFKA_CONFIG_PATH = "C:\path\to\config.ini"
+```
+
+---
+
+## Testing
+
+### Unit Tests (Offline, No Kafka Broker Required)
+
+Run the unit test suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+These tests verify model and TF-IDF persistence, rolling-window metrics, strict TF-IDF prequential ordering, CLI validation, and mocked Kafka consumer/config behavior without connecting to a live broker.
+
+### Live Kafka Integration Testing
+
+End-to-end streaming requires a running Kafka broker configured in `prml/config.ini` (with a valid `bootstrap.servers` and `[consumer] group.id`) and dataset files under `prml/dataset/`. Run `producer.py` and `consumer.py` as shown below to validate live topic production, consumption, and offset commits.
 
 ---
 
@@ -114,8 +153,8 @@ python consumer.py --embedding all --skip distilbert e5
 python consumer.py --embedding bow --threshold 0.4
 ```
 
-Saved models are written to `../saved_models/ensemble_<embedding>.pkl`.
-Plots and metrics JSON are written to `../outputs/`.
+Saved models are written to `../saved_models/ensemble_<embedding>.pkl` (and `../saved_models/embedder_tfidf.json` for TF-IDF).
+Plots and metrics JSON are written to `../outputs/`. Rolling-window plots (`rolling_*.png`) track accuracy and macro-F1 over a **1,000-sample sliding window** by default (`MetricsTracker(window_size=1000)`), recorded every 500 samples, while `metrics_*.json` and printed summaries report cumulative totals across the full stream.
 
 ### Run inference (CLI)
 

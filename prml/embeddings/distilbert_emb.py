@@ -1,5 +1,4 @@
 import numpy as np
-import torch
 from .base import BaseEmbedder
 
 _tokenizer = None
@@ -18,6 +17,8 @@ def _load():
 
 def _mean_pool(text: str) -> np.ndarray:
     """Tokenize, run DistilBERT, mean-pool over tokens → 768-dim vector."""
+    import torch
+
     tokenizer, model = _load()
     inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
     with torch.no_grad():
@@ -35,6 +36,8 @@ class DistilBertEmbedder(BaseEmbedder):
         return {f"d_{i}": float(v) for i, v in enumerate(vec)}
 
     def transform_batch(self, texts: list[str]) -> list[dict[str, float]]:
+        import torch
+
         tokenizer, model = _load()
         inputs = tokenizer(texts, return_tensors="pt", truncation=True,
                            max_length=512, padding=True)

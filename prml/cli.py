@@ -38,10 +38,22 @@ def load_embedder(embedding_name: str):
     return emb_cls()
 
 
+def _valid_threshold(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid float value: '{value}'") from exc
+    if not 0.0 <= parsed <= 1.0:
+        raise argparse.ArgumentTypeError(
+            f"threshold must be between 0.0 and 1.0, got {parsed}"
+        )
+    return parsed
+
+
 def predict(ensemble: MultiLabelEnsemble, embedder, text: str):
     x = embedder.transform(text)
-    preds = ensemble.predict_one(x)
     probas = ensemble.predict_proba_one(x)
+    preds = {label: int(p >= ensemble.threshold) for label, p in probas.items()}
 
     print(f"\n  Input : {text}")
     print(f"  {'─'*50}")
@@ -66,8 +78,8 @@ def main():
                         help="Embedding type (default: bow)")
     parser.add_argument("--text", type=str, default=None,
                         help="Single sentence to classify (skips interactive mode)")
-    parser.add_argument("--threshold", type=float, default=None,
-                        help="Override saved probability threshold")
+    parser.add_argument("--threshold", type=_valid_threshold, default=None,
+                        help="Override saved probability threshold (0.0 to 1.0)")
     args = parser.parse_args()
 
     print(f"Loading ensemble for '{args.embedding}' …")
